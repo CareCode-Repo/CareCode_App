@@ -1,9 +1,12 @@
 'use client'
-import { useRouter } from 'next/navigation'
-import { ReactElement, ReactNode } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { ReactElement, ReactNode, useState } from 'react'
 import { getAccessToken } from '@/apis/auth'
+import { isMfaPending } from '@/apis/mfa'
 import Button from '@/components/common/Button'
 import EmptyState from '@/components/common/EmptyState'
+import MfaGate from '@/components/features/admin/MfaGate'
+import { useMfaStatus } from '@/queries/mfa'
 import { useUserProfile } from '@/queries/user'
 
 /**
@@ -11,10 +14,18 @@ import { useUserProfile } from '@/queries/user'
  *
  * 실제 통제는 서버(`/api/admin/**` → ROLE_ADMIN)가 하고, 여기서는 권한 없는 사용자가
  * 빈 화면과 403 더미를 보지 않도록 안내만 한다.
+ *
+ * 2단계 인증을 기다리는 토큰(`mfa=pending`)이면 관리자 화면 대신 코드 입력을 띄운다.
+ * 보안 설정 화면(/admin/security)은 등록하러 들어와야 하므로 막지 않는다.
  */
 const AdminGuard = ({ children }: { children: ReactNode }): ReactElement => {
   const router = useRouter()
+  const pathname = usePathname()
   const { data: user, isLoading } = useUserProfile()
+  // 코드를 확인하면 토큰이 바뀐다. 토큰은 리액트 상태가 아니라 다시 그리게 한다.
+  const [, setVersion] = useState(0)
+  const pending = isMfaPending()
+  const { data: mfa, isLoading: mfaLoading } = useMfaStatus(pending)
 
   if (!getAccessToken()) {
     return (
@@ -47,6 +58,11 @@ const AdminGuard = ({ children }: { children: ReactNode }): ReactElement => {
         </Button>
       </div>
     )
+  }
+
+  if (pending && pathname !== '/admin/security') {
+    if (mfaLoading) return <div className="h-40 animate-pulse bg-gray-100" aria-busy="true" />
+    return <MfaGate enrolled={mfa?.enabled ?? true} onVerified={() => setVersion((v) => v + 1)} />
   }
 
   return <>{children}</>

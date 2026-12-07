@@ -19,6 +19,7 @@ const TITLES: Record<string, string> = {
   '/admin/notifications': '알림 관리',
   '/admin/public-data': '공공데이터 동기화',
   '/admin/sample-data': '샘플 데이터',
+  '/admin/security': '보안 설정',
 }
 
 const AdminLayout = ({ children }: { children: ReactNode }): ReactElement => {
