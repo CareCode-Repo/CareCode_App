@@ -40,6 +40,7 @@ const SECTION_GROUPS = [
         label: '건강기록 관리',
         description: '민감정보 · 꼭 필요할 때만',
       },
+      { href: '/admin/security', label: '보안 설정', description: '2단계 인증·복구 코드' },
     ],
   },
 ]
